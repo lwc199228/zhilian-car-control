@@ -1,0 +1,38 @@
+name: Build unsigned iOS IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      configuration:
+        description: "构建配置（Release / Debug）"
+        default: "Release"
+        required: true
+        type: choice
+        options:
+          - Release
+          - Debug
+
+jobs:
+  build:
+    name: Build unsigned IPA (macOS 15 / Xcode 16)
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: 工具链与工程信息
+        run: |
+          xcodebuild -version
+          xcodebuild -list -project CheryControl.xcodeproj
+
+      - name: 构建未签名 App 并打包 IPA
+        run: bash ci/build-ipa.sh "${{ inputs.configuration }}"
+
+      - name: 上传 IPA 产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: CheryControl-unsigned-ipa
+          path: build/*.ipa
+          retention-days: 14
+          if-no-files-found: error
